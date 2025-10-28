@@ -18,7 +18,7 @@ import (
 
 const (
 	DefaultPort         = "3000"
-	VideoBitrateKbps    = 9000  // fixed 1080p60 target
+	VideoBitrateKbps    = 3000  // fixed 1080p60 target
 	AudioBitrateKbps    = 128
 	FPS                 = 60
 	KeyframeIntervalSec = 2
