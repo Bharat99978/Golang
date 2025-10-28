@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>YT Live — 1080p60 Auto-Stable</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Arial;max-width:980px;margin:20px auto;padding:18px}
+    input,select,button,textarea{font-size:14px;padding:8px;margin:6px 0;width:100%;box-sizing:border-box}
+    .row{display:flex;gap:10px}
+    .col{flex:1}
+    pre{background:#0b0b0b;color:#e6e6e6;padding:12px;height:260px;overflow:auto;border-radius:6px}
+    label{font-weight:600;display:block;margin-top:8px}
+    .small{font-size:13px;color:#666}
+    .controls{margin-bottom:12px}
+    .inline{display:inline-block;width:auto}
+    button.primary{background:#0366d6;color:white;border:none;padding:10px 14px;border-radius:6px}
+    button.ghost{background:transparent;border:1px solid #ddd;padding:10px 14px;border-radius:6px}
+  </style>
+</head>
+<body>
+  <h1>YT Live — 1080p60 Auto-Stable</h1>
+  <p class="small">Designed for 1080p@60 and dynamic bitrate management to prevent FPS drops on mobile networks.</p>
+
+  <div class="controls">
+    <label>Video URL (http(s) or local file path)</label>
+    <input id="videoUrl" placeholder="/sdcard/Movies/clip.mp4 or https://…/file.mp4" />
+
+    <label>YouTube Stream Key</label>
+    <input id="streamKey" placeholder="xxxx-xxxx-xxxx" />
+
+    <div class="row">
+      <div class="col">
+        <label>Orientation</label>
+        <select id="orientation"><option value="none">None</option><option value="transpose1">Rotate 90° cw</option><option value="transpose2">Rotate 90° ccw</option></select>
+      </div>
+      <div style="width:160px">
+        <label>Mode</label>
+        <select id="mode"><option value="reencode" selected>Re-encode (recommended)</option><option value="copy">Copy</option></select>
+      </div>
+    </div>
+
+    <label>Extra ffmpeg args (optional)</label>
+    <input id="extraArgs" placeholder="-vf \"scale=1920:1080\" -threads 2" />
+
+    <div class="row">
+      <div class="col">
+        <label>Auto bitrate (recommended)</label>
+        <div style="display:flex;gap:8px">
+          <button id="runTest" class="primary">Run Upload Test</button>
+          <button id="startBtn" class="primary">Start Stream</button>
+          <button id="stopBtn" class="ghost" disabled>Stop</button>
+        </div>
+        <div id="speedResult" class="small">No test run yet.</div>
+      </div>
+      <div style="width:260px">
+        <label>Manual video bitrate (kbps)</label>
+        <input id="manualBitrate" placeholder="Video bitrate ~ 6000 for 1080p60 on 10 Mbps" />
+        <div class="small">Server will keep 70% of measured upload and reserve ~256kbps for audio.</div>
+      </div>
+    </div>
+
+    <div style="margin-top:8px">
+      <button id="refreshStatus" class="ghost">Refresh Status</button>
+      <span id="status" style="margin-left:12px;font-weight:700"></span>
+    </div>
+  </div>
+
+  <h3>Logs</h3>
+  <pre id="logs">No logs yet.</pre>
+
+  <script src="/app.js"></script>
+</body>
+</html>
