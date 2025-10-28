@@ -1,74 +1,92 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>YT Live — 1080p60 Auto-Stable</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1080p60 YouTube Live Stream</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
   <style>
-    body{font-family:system-ui,Segoe UI,Roboto,Arial;max-width:980px;margin:20px auto;padding:18px}
-    input,select,button,textarea{font-size:14px;padding:8px;margin:6px 0;width:100%;box-sizing:border-box}
-    .row{display:flex;gap:10px}
-    .col{flex:1}
-    pre{background:#0b0b0b;color:#e6e6e6;padding:12px;height:260px;overflow:auto;border-radius:6px}
-    label{font-weight:600;display:block;margin-top:8px}
-    .small{font-size:13px;color:#666}
-    .controls{margin-bottom:12px}
-    .inline{display:inline-block;width:auto}
-    button.primary{background:#0366d6;color:white;border:none;padding:10px 14px;border-radius:6px}
-    button.ghost{background:transparent;border:1px solid #ddd;padding:10px 14px;border-radius:6px}
+    body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', sans-serif; }
+    .btn { transition: 0.2s; }
+    .btn:hover { opacity: 0.9; transform: scale(1.02); }
+    #logs { height: 250px; overflow-y: auto; background: #111827; border-radius: 10px; padding: 10px; font-size: 0.9rem; white-space: pre-wrap; }
   </style>
 </head>
-<body>
-  <h1>YT Live — 1080p60 Auto-Stable</h1>
-  <p class="small">Designed for 1080p@60 and dynamic bitrate management to prevent FPS drops on mobile networks.</p>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
 
-  <div class="controls">
-    <label>Video URL (http(s) or local file path)</label>
-    <input id="videoUrl" placeholder="/sdcard/Movies/clip.mp4 or https://…/file.mp4" />
+  <div class="w-full max-w-md bg-gray-900 p-6 rounded-2xl shadow-xl border border-gray-700">
+    <h1 class="text-2xl font-bold text-center mb-4 text-blue-400">1080p60 YouTube Streamer</h1>
 
-    <label>YouTube Stream Key</label>
-    <input id="streamKey" placeholder="xxxx-xxxx-xxxx" />
-
-    <div class="row">
-      <div class="col">
-        <label>Orientation</label>
-        <select id="orientation"><option value="none">None</option><option value="transpose1">Rotate 90° cw</option><option value="transpose2">Rotate 90° ccw</option></select>
-      </div>
-      <div style="width:160px">
-        <label>Mode</label>
-        <select id="mode"><option value="reencode" selected>Re-encode (recommended)</option><option value="copy">Copy</option></select>
-      </div>
+    <div class="mb-3">
+      <label class="block mb-1 text-sm text-gray-400">🎥 Video URL</label>
+      <input id="videoUrl" type="text" class="w-full p-2 rounded bg-gray-800 text-white border border-gray-700" placeholder="Enter video URL (mp4 or m3u8)">
     </div>
 
-    <label>Extra ffmpeg args (optional)</label>
-    <input id="extraArgs" placeholder="-vf \"scale=1920:1080\" -threads 2" />
-
-    <div class="row">
-      <div class="col">
-        <label>Auto bitrate (recommended)</label>
-        <div style="display:flex;gap:8px">
-          <button id="runTest" class="primary">Run Upload Test</button>
-          <button id="startBtn" class="primary">Start Stream</button>
-          <button id="stopBtn" class="ghost" disabled>Stop</button>
-        </div>
-        <div id="speedResult" class="small">No test run yet.</div>
-      </div>
-      <div style="width:260px">
-        <label>Manual video bitrate (kbps)</label>
-        <input id="manualBitrate" placeholder="Video bitrate ~ 6000 for 1080p60 on 10 Mbps" />
-        <div class="small">Server will keep 70% of measured upload and reserve ~256kbps for audio.</div>
-      </div>
+    <div class="mb-3">
+      <label class="block mb-1 text-sm text-gray-400">🔑 YouTube Stream Key</label>
+      <input id="streamKey" type="password" class="w-full p-2 rounded bg-gray-800 text-white border border-gray-700" placeholder="Enter stream key">
     </div>
 
-    <div style="margin-top:8px">
-      <button id="refreshStatus" class="ghost">Refresh Status</button>
-      <span id="status" style="margin-left:12px;font-weight:700"></span>
+    <div class="mb-4 flex justify-between gap-2">
+      <button onclick="startStream()" class="btn w-1/2 bg-green-600 text-white py-2 rounded-lg font-semibold">Start</button>
+      <button onclick="stopStream()" class="btn w-1/2 bg-red-600 text-white py-2 rounded-lg font-semibold">Stop</button>
     </div>
+
+    <div class="flex justify-between text-sm mb-2">
+      <span>Status: <span id="status" class="text-yellow-400">Idle</span></span>
+      <span>Uptime: <span id="uptime">0s</span></span>
+    </div>
+
+    <button onclick="loadLogs()" class="btn w-full bg-blue-600 text-white py-2 rounded-lg mb-3 font-semibold">View Logs</button>
+
+    <div id="logs" class="text-green-400"></div>
   </div>
 
-  <h3>Logs</h3>
-  <pre id="logs">No logs yet.</pre>
+  <script>
+    const api = (path, method = "GET", data = null) => {
+      return fetch(path, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: data ? JSON.stringify(data) : null
+      }).then(res => res.json().catch(() => ({})));
+    };
 
-  <script src="/app.js"></script>
+    async function startStream() {
+      const videoUrl = document.getElementById('videoUrl').value.trim();
+      const streamKey = document.getElementById('streamKey').value.trim();
+      if (!videoUrl || !streamKey) {
+        alert("Please enter video URL and stream key");
+        return;
+      }
+
+      document.getElementById('status').textContent = "Starting...";
+      const res = await api('/start', 'POST', { videoUrl, streamKey });
+      document.getElementById('status').textContent = res.message || "Started";
+      loadLogs();
+    }
+
+    async function stopStream() {
+      document.getElementById('status').textContent = "Stopping...";
+      await fetch('/stop', { method: 'POST' });
+      document.getElementById('status').textContent = "Stopped";
+      loadLogs();
+    }
+
+    async function checkStatus() {
+      const res = await api('/status');
+      document.getElementById('status').textContent = res.running ? "Streaming" : "Idle";
+      document.getElementById('uptime').textContent = res.uptime || "0s";
+    }
+
+    async function loadLogs() {
+      const logs = await fetch('/logs').then(r => r.text());
+      const logBox = document.getElementById('logs');
+      logBox.textContent = logs;
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    setInterval(checkStatus, 4000);
+    setInterval(loadLogs, 10000);
+  </script>
 </body>
 </html>
